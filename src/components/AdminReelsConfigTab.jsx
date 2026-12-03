@@ -166,10 +166,6 @@ export function AdminReelsConfigTab({ token, apiRoot, tenantSlug, showNotificati
       return;
     }
     const sampleId = videoIds.trim().split(/[,\n\r;]+/)[0]?.trim() || "";
-    if (!sampleId) {
-      notify("Vui lòng nhập ít nhất 1 mã Video Reel ID để thử đăng bình luận!", "warning");
-      return;
-    }
 
     try {
       setTestingComment(true);
@@ -368,7 +364,11 @@ export function AdminReelsConfigTab({ token, apiRoot, tenantSlug, showNotificati
                         testResult.reelValid ? "border-emerald-200 text-emerald-700" : "border-rose-200 text-rose-700"
                       }`}>
                         {testResult.reelValid ? (
-                          <span>✅ Video Reels ID: <b>{testResult.reelId}</b> hợp lệ & truy cập thành công!</span>
+                          <span>
+                            {testResult.mode === "auto"
+                              ? `✅ ${testResult.reelDescription || `Tự động lấy được ${testResult.autoReelCount || 1} video Reels trên Fanpage (mẫu ID: ${testResult.reelId})!`}`
+                              : `✅ Video Reels ID: ${testResult.reelId} hợp lệ & truy cập thành công!`}
+                          </span>
                         ) : (
                           <span>⚠️ {testResult.reelError}</span>
                         )}
@@ -442,16 +442,22 @@ export function AdminReelsConfigTab({ token, apiRoot, tenantSlug, showNotificati
               <div>
                 <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide flex items-center gap-2">
                   <i className="fa-solid fa-film text-blue-600"></i>
-                  <span>Danh Sách Video Reels Luân Chuyển (Round-Robin)</span>
+                  <span>Danh Sách Video Reels Luân Chuyển (Tùy Chọn)</span>
                 </h3>
-                <p className="text-xs text-slate-400 font-medium mt-0.5">
-                  Nhập mỗi dòng 1 link Facebook Reel hoặc 1 mã Reel ID. Bot sẽ tự động xoay vòng lần lượt để tránh dồn cmt vào 1 video.
+                <p className="text-xs text-slate-500 font-medium mt-0.5 leading-relaxed">
+                  Có 2 chế độ: <b>(1) ĐỂ TRỐNG</b> để bot tự lấy video Reels mới nhất trên Fanpage xoay vòng; hoặc <b>(2) ĐIỀN</b> link/mã Reel (mỗi dòng 1 video) để bot <b>chỉ</b> bình luận đúng ở các video đã điền.
                 </p>
               </div>
 
-              <span className="text-xs font-black px-3 py-1 bg-amber-50 text-amber-700 rounded-full border border-amber-200">
-                <i className="fa-solid fa-list-ol mr-1"></i>
-                Đang có: {validVideoCount} video
+              <span
+                className={`text-xs font-black px-3 py-1 rounded-full border ${
+                  validVideoCount > 0
+                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                    : "bg-blue-50 text-blue-700 border-blue-200"
+                }`}
+              >
+                <i className={`fa-solid ${validVideoCount > 0 ? "fa-list-ol" : "fa-wand-magic-sparkles"} mr-1`}></i>
+                {validVideoCount > 0 ? `Chỉ định: ${validVideoCount} video` : "Tự động lấy từ Fanpage"}
               </span>
             </div>
 
@@ -459,9 +465,21 @@ export function AdminReelsConfigTab({ token, apiRoot, tenantSlug, showNotificati
               rows={4}
               value={videoIds}
               onChange={(e) => setVideoIds(e.target.value)}
-              placeholder={"Ví dụ:\n1509788077681223\nhttps://www.facebook.com/reel/9876543210123456/\nhttps://www.facebook.com/reel/1122334455667788/"}
+              placeholder={"Để trống để bot tự lấy video Reels mới nhất từ Fanpage.\nHoặc nhập mỗi dòng 1 link / mã Reel ID để bot CHỈ bình luận vào các video này, ví dụ:\n1509788077681223\nhttps://www.facebook.com/reel/9876543210123456/"}
               className="w-full bg-slate-50 border border-slate-200 focus:border-blue-600 focus:bg-white rounded-2xl p-4 text-xs font-mono font-bold text-slate-800 outline-none leading-relaxed transition resize-y"
             />
+
+            <div className="bg-blue-50/70 border border-blue-200/70 p-3.5 rounded-2xl text-[11px] text-blue-900 leading-relaxed flex items-start gap-2.5">
+              <i className="fa-solid fa-circle-info text-blue-600 text-sm mt-0.5 shrink-0"></i>
+              <div className="space-y-1">
+                <p>
+                  • <b>Không điền gì (để trống):</b> Hệ thống tự quét tối đa 50 Reels mới nhất trên Fanpage của Token để xoay vòng ngẫu nhiên, không cần copy tay.
+                </p>
+                <p>
+                  • <b>Có điền mã / link Reel:</b> Bot sẽ <b>chỉ</b> xoay vòng bình luận đúng trong danh sách video bạn đã nhập (không comment vào video khác).
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* 4. KHỐI ĐIỀU KIỆN LỌC SẢN PHẨM */}

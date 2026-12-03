@@ -76,14 +76,14 @@ export const VARIABLE_DEFINITIONS = {
   },
   muc_mua_qua_reels: {
     name: "{muc_mua_qua_reels}",
-    example: "🎬 Mua qua Reels (+5% hoa hồng Shopee):\n👉 Link Reels: https://www.facebook.com/reel/1509788077681223/?comment_id=1676204887382501\n💰 Hoa hồng Reels: 8.0% (đ10.864) [Shopee: 7.5% | Shop: 0.5%]\n(Bấm vào link Reels trên ➔ Mở bình luận bấm link mua để được tăng hoa hồng sàn lên 7.5% nhé!)",
+    example: "🎬 Mua qua Reels (+5% hoa hồng Shopee):\n👉 Link Reels: https://www.facebook.com/reel/1509788077681223\n💰 Hoa hồng Reels: 8.0% (đ10.864) [Shopee: 7.5% | Shop: 0.5%]\n(Bấm vào link Reels trên ➔ Mở bình luận bấm link mua để được tăng hoa hồng sàn lên 7.5% nhé!)",
     desc: "Khối hướng dẫn Mua qua Reels Facebook (+5% hoa hồng sàn Shopee). Tự động ẩn nếu sản phẩm không đủ điều kiện Reels.",
-    source: "Hệ thống tự động tạo kèm link bình luận Facebook Reel"
+    source: "Hệ thống tự động tạo kèm bình luận Facebook Reel"
   },
   link_mua_qua_reels: {
     name: "{link_mua_qua_reels}",
-    example: "https://www.facebook.com/reel/1509788077681223/?comment_id=1676204887382501",
-    desc: "Link bài viết Reel hoặc link bình luận Facebook Reel trực tiếp.",
+    example: "https://www.facebook.com/reel/1509788077681223",
+    desc: "Link video Reel gốc (đã tự động gắn bình luận sản phẩm bên trong).",
     source: "Facebook Graph API / Cấu hình Reels"
   },
   reels_hoahong_phantram: {
@@ -517,8 +517,8 @@ export function TemplatePreviewModal({
     shop_commission: "đ2,716",
     link_mua_sam: "https://s.shopee.vn/an_redir?origin_link=https%3A%2F%2Fshopee.vn%2Fproduct%2F78513158%2F29153753715&affiliate_id=17322520644&sub_id=PhamThang&deep_and_deferred=1",
     affiliate_link: "https://s.shopee.vn/an_redir?origin_link=https%3A%2F%2Fshopee.vn%2Fproduct%2F78513158%2F29153753715&affiliate_id=17322520644&sub_id=PhamThang&deep_and_deferred=1",
-    muc_mua_qua_reels: "🎬 Mua qua Reels (+5% hoa hồng Shopee):\n👉 Link Reels: https://www.facebook.com/reel/1509788077681223/?comment_id=1676204887382501\n💰 Hoa hồng Reels: 9.5% (đ12.901) [Shopee: 7.5% | Shop: 2%]\n(Bấm vào link Reels trên ➔ Mở bình luận bấm link mua để được tăng hoa hồng sàn lên 7.5% nhé!)",
-    link_mua_qua_reels: "https://www.facebook.com/reel/1509788077681223/?comment_id=1676204887382501",
+    muc_mua_qua_reels: "🎬 Mua qua Reels (+5% hoa hồng Shopee):\n👉 Link Reels: https://www.facebook.com/reel/1509788077681223\n💰 Hoa hồng Reels: 9.5% (đ12.901) [Shopee: 7.5% | Shop: 2%]\n(Bấm vào link Reels trên ➔ Mở bình luận bấm link mua để được tăng hoa hồng sàn lên 7.5% nhé!)",
+    link_mua_qua_reels: "https://www.facebook.com/reel/1509788077681223",
     reels_hoahong_phantram: "9.5",
     reels_hoahong_tien: "đ12.901",
     reels_shopee_phantram: "7.5",

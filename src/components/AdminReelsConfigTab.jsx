@@ -4,7 +4,9 @@ export function AdminReelsConfigTab({ token, apiRoot, tenantSlug, showNotificati
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [testingComment, setTestingComment] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const [testCommentResult, setTestCommentResult] = useState(null);
 
   // Form states
   const [enabled, setEnabled] = useState(false);
@@ -158,6 +160,48 @@ export function AdminReelsConfigTab({ token, apiRoot, tenantSlug, showNotificati
     }
   };
 
+  const handleTestPostComment = async () => {
+    if (!pageAccessToken.trim()) {
+      notify("Vui lòng nhập Page Access Token trước khi thử đăng bình luận!", "warning");
+      return;
+    }
+    const sampleId = videoIds.trim().split(/[,\n\r;]+/)[0]?.trim() || "";
+    if (!sampleId) {
+      notify("Vui lòng nhập ít nhất 1 mã Video Reel ID để thử đăng bình luận!", "warning");
+      return;
+    }
+
+    try {
+      setTestingComment(true);
+      setTestCommentResult(null);
+
+      const root = apiRoot || "";
+      const res = await fetch(`${root}/api/saas/admin/${tenantSlug}/reels-test-comment`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          pageAccessToken: pageAccessToken.trim(),
+          reelId: sampleId,
+        }),
+      });
+
+      const data = await res.json();
+      setTestCommentResult(data);
+      if (data.success) {
+        notify("🎉 Đăng bình luận thử thành công 100%! Hãy mở xem bài Reel.", "success");
+      } else {
+        notify("Facebook từ chối đăng bình luận: " + (data.message || ""), "error");
+      }
+    } catch (err) {
+      notify("Lỗi khi gọi API: " + err.message, "error");
+    } finally {
+      setTestingComment(false);
+    }
+  };
+
   const validVideoCount = String(videoIds || "")
     .split(/[,\n\r;]+/)
     .map((v) => v.trim())
@@ -240,24 +284,47 @@ export function AdminReelsConfigTab({ token, apiRoot, tenantSlug, showNotificati
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handleTestToken}
-                disabled={testing || !pageAccessToken.trim()}
-                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-blue-500/20 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {testing ? (
-                  <>
-                    <i className="fa-solid fa-spinner fa-spin"></i>
-                    <span>Đang kiểm tra...</span>
-                  </>
-                ) : (
-                  <>
-                    <i className="fa-solid fa-shield-halved"></i>
-                    <span>Kiểm tra Token</span>
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleTestToken}
+                  disabled={testing || !pageAccessToken.trim()}
+                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-blue-500/20 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  title="Kiểm tra thông tin Trang và video Reels"
+                >
+                  {testing ? (
+                    <>
+                      <i className="fa-solid fa-spinner fa-spin"></i>
+                      <span>Đang kiểm tra...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-solid fa-shield-halved"></i>
+                      <span>Kiểm tra Token</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleTestPostComment}
+                  disabled={testingComment || !pageAccessToken.trim()}
+                  className="px-4 py-2 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-pink-500/20 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  title="Thử đăng 1 bình luận test thực tế lên bài Reel đầu tiên"
+                >
+                  {testingComment ? (
+                    <>
+                      <i className="fa-solid fa-spinner fa-spin"></i>
+                      <span>Đang đăng thử...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-brands fa-facebook"></i>
+                      <span>Đăng thử 1 bình luận</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             <div className="relative">
@@ -307,7 +374,63 @@ export function AdminReelsConfigTab({ token, apiRoot, tenantSlug, showNotificati
                         )}
                       </div>
                     )}
+                    {testResult.permissionWarning && (
+                      <div className="mt-2 p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold leading-relaxed space-y-1">
+                        <div className="flex items-center gap-1.5 text-rose-800">
+                          <i className="fa-solid fa-lock text-sm text-rose-600"></i>
+                          <span>CẦN CẤP QUYỀN BÌNH LUẬN TRANG (PAGES_MANAGE_POSTS):</span>
+                        </div>
+                        <p className="font-medium text-[11px]">{testResult.permissionWarning}</p>
+                      </div>
+                    )}
+                    {testResult.warning && (
+                      <div className="mt-2 p-3 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold leading-relaxed space-y-1">
+                        <div className="flex items-center gap-1.5 text-amber-800">
+                          <i className="fa-solid fa-triangle-exclamation text-sm text-amber-600"></i>
+                          <span>CẢNH BÁO LỆCH FANPAGE SỞ HỮU VIDEO:</span>
+                        </div>
+                        <p className="font-medium text-[11px]">{testResult.warning}</p>
+                      </div>
+                    )}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Kết quả Thử Đăng Bình Luận */}
+            {testCommentResult && (
+              <div
+                className={`p-4 rounded-2xl border text-xs font-semibold flex items-start gap-3 transition ${
+                  testCommentResult.success
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-rose-50 border-rose-200 text-rose-800"
+                }`}
+              >
+                <i
+                  className={`fa-solid ${
+                    testCommentResult.success ? "fa-circle-check text-emerald-600" : "fa-circle-xmark text-rose-600"
+                  } text-base shrink-0 mt-0.5`}
+                ></i>
+                <div className="space-y-1 min-w-0 flex-1">
+                  <p className="font-bold text-sm">{testCommentResult.message}</p>
+                  {testCommentResult.commentUrl && (
+                    <div className="pt-1">
+                      <a
+                        href={testCommentResult.commentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs shadow-xs"
+                      >
+                        <i className="fa-brands fa-facebook"></i>
+                        <span>Mở xem bình luận vừa đăng trên Facebook</span>
+                      </a>
+                    </div>
+                  )}
+                  {testCommentResult.rawResponse && !testCommentResult.success && (
+                    <pre className="text-[10px] font-mono bg-rose-100/80 p-2 rounded-xl mt-1 overflow-x-auto whitespace-pre-wrap">
+                      {testCommentResult.rawResponse}
+                    </pre>
+                  )}
                 </div>
               </div>
             )}

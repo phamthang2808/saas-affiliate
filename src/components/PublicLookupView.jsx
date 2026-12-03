@@ -234,7 +234,7 @@ export function PublicLookupView({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            query: queryInput.trim() || lookupData?.zaloId || lookupData?.query,
+            query: lookupData?.zaloId || lookupData?.query || queryInput.trim(),
             bankName: finalBank,
             accountNumber: accountNumber.trim(),
             accountName: accountName.trim().toUpperCase(),

@@ -2694,7 +2694,17 @@ export function TenantAdminView({ apiRoot, currentTenant, availableTenants, onSe
                     <td colSpan={6} className="p-8 text-center text-slate-400">Chưa có yêu cầu rút tiền nào.</td>
                   </tr>
                 ) : (
-                  payouts.map((p) => (
+                  payouts.map((p) => {
+                    const matchedUser =
+                      (p.zaloId && userLookups?.byZaloId?.get(String(p.zaloId).trim().toLowerCase())) ||
+                      (p.userId != null && userLookups?.byId?.get(String(p.userId))) ||
+                      null;
+                    const resolvedName =
+                      (p.zaloName && String(p.zaloName).trim()) ||
+                      (matchedUser?.zaloName && String(matchedUser.zaloName).trim()) ||
+                      "";
+
+                    return (
                     <tr key={p.id} className="hover:bg-slate-50/80 transition">
                       <td className="p-3.5 text-center whitespace-nowrap">
                         <span className="px-2.5 py-1 bg-orange-50 text-orange-800 font-mono font-black rounded-xl text-xs inline-block">
@@ -2703,8 +2713,17 @@ export function TenantAdminView({ apiRoot, currentTenant, availableTenants, onSe
                         <p className="text-[10px] text-orange-600 font-mono font-bold mt-1">/duyet_{p.id}</p>
                       </td>
                       <td className="p-3.5">
-                        <p className="font-bold text-slate-900">{p.zaloName || p.zaloId}</p>
-                        <p className="text-[10px] text-slate-400 font-mono">{formatDate(p.createdAt)}</p>
+                        {resolvedName ? (
+                          <>
+                            <p className="font-bold text-slate-900">{resolvedName}</p>
+                            {p.zaloId && (
+                              <p className="text-[10px] text-slate-500 font-mono mt-0.5">Zalo ID: {p.zaloId}</p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="font-bold text-slate-900 font-mono">{p.zaloId || "—"}</p>
+                        )}
+                        <p className="text-[10px] text-slate-400 font-mono mt-0.5">{formatDate(p.createdAt)}</p>
                       </td>
                       <td className="p-3.5 text-right font-mono font-black text-rose-600 text-sm">
                         {formatMoney(p.amount)}
@@ -2752,7 +2771,8 @@ export function TenantAdminView({ apiRoot, currentTenant, availableTenants, onSe
                         </button>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

@@ -106,6 +106,13 @@ export function PublicLookupView({
     setErrorMessage("");
     setLookupData(null);
     setIsEditingBank(false);
+    setBankName("");
+    setAccountNumber("");
+    setAccountName("");
+    setCustomBankName("");
+    setSelectedBank(BANKS[0]);
+    setBankError("");
+    setWithdrawError("");
 
     try {
       const slug = currentTenant?.slug || "mailan";
@@ -113,6 +120,15 @@ export function PublicLookupView({
       const data = await res.json();
 
       if (res.ok) {
+        if (data && data.found === false) {
+          const isPhoneInput = /^0\d{8,10}$/.test(q) || /^84\d{8,10}$/.test(q);
+          setErrorMessage(
+            isPhoneInput
+              ? `Không tìm thấy dữ liệu cho SĐT "${q}". Lưu ý: Hệ thống tra cứu theo Zalo ID / Mã đơn hàng (KHÔNG dùng Số điện thoại). Vui lòng mở đúng link tra cứu do Bot Zalo gửi trong tin nhắn!`
+              : `Không tìm thấy đơn hàng hoặc tài khoản Zalo nào khớp với "${q}". Vui lòng kiểm tra lại Mã đơn hàng hoặc mở link tra cứu từ Bot Zalo trong nhóm!`
+          );
+          return;
+        }
         setLookupData(data);
         if (data.bankName) {
           setBankName(data.bankName);
@@ -141,13 +157,20 @@ export function PublicLookupView({
 
   const targetName = lookupData?.zaloName || lookupData?.user?.name || lookupData?.name || "";
   const targetZaloId = lookupData?.zaloId || lookupData?.user?.zaloId || "";
+  const hasValidZaloId = Boolean(
+    lookupData?.hasValidZaloId ??
+      (targetZaloId &&
+        !/^0\d{8,10}$/.test(targetZaloId) &&
+        !/^84\d{8,10}$/.test(targetZaloId) &&
+        /^\d{12,25}$/.test(targetZaloId))
+  );
 
   // Request Zalo OTP
   const requestZaloOtp = async () => {
     const slug = currentTenant?.slug || "mailan";
     const cleanTargetId = targetZaloId || queryInput.trim() || lookupData?.query || "";
-    if (!cleanTargetId) {
-      setPinError("Không xác định được Zalo ID nhận mã OTP!");
+    if (!cleanTargetId || !hasValidZaloId) {
+      setPinError("Tài khoản tra cứu chưa có Zalo ID hợp lệ (lưu ý không nhập SĐT/Tên). Vui lòng mở link tra cứu từ Bot Zalo trong nhóm!");
       return false;
     }
     if (otpCountdown > 0) {
@@ -248,7 +271,7 @@ export function PublicLookupView({
           setIsEditingBank(false);
           setBankName(finalBank);
           setPinModalOpen(false);
-          handleLookup();
+          handleLookup(targetZaloId || lookupData?.query || null);
         } else {
           setPinError(data.message || "Cập nhật ngân hàng thất bại");
         }
@@ -280,7 +303,7 @@ export function PublicLookupView({
           notify("🎉 " + (data.message || "Yêu cầu rút tiền thành công! Vui lòng chờ Admin duyệt."), "success");
           setWithdrawAmount("");
           setPinModalOpen(false);
-          handleLookup();
+          handleLookup(targetZaloId || lookupData?.query || null);
         } else {
           setPinError(data.message || "Tạo yêu cầu rút tiền thất bại");
         }
@@ -617,7 +640,7 @@ export function PublicLookupView({
                 Tra Cứu Theo Mã Đơn Hàng
               </h3>
               <p className="text-xs text-slate-500 font-medium">
-                Nhập mã đơn hàng hoặc Zalo ID của bạn để tra cứu thông tin đối soát từ Zalo Bot
+                Nhập <strong>Mã đơn hàng</strong> hoặc <strong>Zalo ID</strong> để tra cứu — hoặc mở link từ Bot Zalo trong nhóm (<strong>Không nhập số điện thoại</strong>)
               </p>
             </div>
           </div>
@@ -639,7 +662,7 @@ export function PublicLookupView({
               type="text"
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
-              placeholder="Nhập mã đơn hàng..."
+              placeholder="Nhập mã đơn hàng hoặc Zalo ID (không nhập SĐT)..."
               className="w-full pl-4 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-800 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-hidden transition shadow-2xs"
             />
           </div>
@@ -785,6 +808,17 @@ export function PublicLookupView({
           </div>
 
           {/* 3. KHU THÔNG TIN NGÂN HÀNG & RÚT TIỀN */}
+          {!hasValidZaloId ? (
+            <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 sm:p-6 text-xs text-amber-900 space-y-2 shadow-2xs">
+              <div className="font-black text-sm flex items-center gap-2 text-amber-800">
+                <i className="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                <span>Chưa liên kết Zalo ID hợp lệ để nhận mã OTP rút tiền</span>
+              </div>
+              <p className="leading-relaxed font-medium text-amber-800">
+                Hồ sơ hoặc đơn hàng này chưa có <strong>Zalo ID</strong> (hệ thống không gửi được OTP qua Số điện thoại hay Tên). Để cài mã PIN, lưu ngân hàng và rút tiền, vui lòng <strong>mở đúng link tra cứu riêng do Bot Zalo gửi cho bạn trong nhóm</strong> (hoặc liên hệ Trưởng nhóm để kiểm tra gắn Zalo ID).
+              </p>
+            </div>
+          ) : (
           <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xs border border-slate-200 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5 text-base font-black text-slate-900 font-outfit">
@@ -1042,6 +1076,7 @@ export function PublicLookupView({
               </form>
             )}
           </div>
+          )}
 
           {/* 4. KHU DANH SÁCH ĐƠN HÀNG */}
           <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xs border border-slate-200 space-y-4">
